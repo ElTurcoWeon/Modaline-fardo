@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MODALİNE — Gestión de Fardos</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --orange: #FF6B1A;
+    --orange-light: #FF8C47;
+    --orange-dark: #D94E00;
+    --orange-glow: rgba(255,107,26,0.2);
+    --white: #FFFFFF;
+    --off-white: #F5F0EB;
+  }
+  [data-theme="dark"] {
+    --bg: #0D0D0D;
+    --bg2: #141414;
+    --bg3: #1C1C1C;
+    --bg4: #242424;
+    --border: rgba(255,107,26,0.15);
+    --text: #F0EBE3;
+    --text-muted: #7A7068;
+    --text-dim: #B0A89E;
+    --card: #181818;
+    --input-bg: #111111;
+    --shadow: rgba(0,0,0,0.6);
+  }
+  [data-theme="light"] {
+    --bg: #F5F0EB;
+    --bg2: #EDE7DF;
+    --bg3: #E5DDD4;
+    --bg4: #DDD4C9;
+    --border: rgba(255,107,26,0.25);
+    --text: #1A1208;
+    --text-muted: #8A7E72;
+    --text-dim: #5A5048;
+    --card: #FFFFFF;
+    --input-bg: #FAF6F1;
+    --shadow: rgba(0,0,0,0.12);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* HEADER */
+  .header {
+    position: sticky; top:0; z-index:100;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    height: 60px;
+    display: flex; align-items:center; justify-content:space-between;
+    backdrop-filter: blur(10px);
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--orange);
+    letter-spacing: 3px;
+    position: relative;
+  }
+  .logo span { color: var(--white); }
+  .header-right { display:flex; gap:12px; align-items:center; }
+  .theme-btn {
+    width:36px; height:36px;
+    border-radius:50%;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text);
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px;
+    transition: all 0.2s;
+  }
+  .theme-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom:0; left:0; right:0; z-index:100;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    height: 64px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-item {
+    flex:1; display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:3px; cursor:pointer; color: var(--text-muted);
+    font-size:10px; font-weight:500; letter-spacing:0.5px;
+    transition: color 0.2s;
+    border:none; background:none;
+    text-transform: uppercase;
+  }
+  .nav-item.active { color: var(--orange); }
+  .nav-item svg { width:22px; height:22px; }
+
+  /* PAGES */
+  .page { display:none; padding: 20px 16px 84px; }
+  .page.active { display:block; }
+
+  /* PAGE HEADER */
+  .page-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--orange);
+    letter-spacing:2px;
+    margin-bottom: 4px;
+  }
+  .page-sub { color: var(--text-muted); font-size: 13px; margin-bottom: 24px; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, var(--orange), transparent);
+    opacity:0.6;
+  }
+  .card:hover { border-color: var(--orange); }
+
+  /* INPUTS */
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display:block; font-size:11px; font-weight:600;
+    color: var(--orange); letter-spacing:1.5px;
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width:100%;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 12px 14px;
+    outline:none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px var(--orange-glow);
+  }
+  .form-select { cursor:pointer; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding: 13px 20px; border-radius:12px;
+    font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600;
+    cursor:pointer; border:none; transition: all 0.2s;
+    letter-spacing:0.3px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+    color: white; width:100%;
+    box-shadow: 0 4px 20px rgba(255,107,26,0.3);
+  }
+  .btn-primary:hover { transform:translateY(-1px); box-shadow: 0 6px 25px rgba(255,107,26,0.4); }
+  .btn-primary:active { transform:translateY(0); }
+  .btn-outline {
+    background:transparent; color:var(--orange);
+    border: 1.5px solid var(--orange); width:100%;
+  }
+  .btn-outline:hover { background: var(--orange-glow); }
+  .btn-sm { padding:8px 14px; font-size:12px; border-radius:8px; }
+  .btn-danger { background: #C0392B; color:white; }
+  .btn-success { background: #27AE60; color:white; }
+
+  /* STAT CARDS */
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius:14px; padding:14px;
+    text-align:center;
+  }
+  .stat-value {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:28px; color:var(--orange);
+    line-height:1;
+  }
+  .stat-label { font-size:10px; color:var(--text-muted); letter-spacing:1px; text-transform:uppercase; margin-top:4px; }
+
+  /* FARDO LIST */
+  .fardo-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius:14px; padding:16px;
+    margin-bottom:10px;
+    cursor:pointer; transition: all 0.2s;
+    position:relative; overflow:hidden;
+  }
+  .fardo-card:hover { border-color:var(--orange); transform:translateX(3px); }
+  .fardo-card .accent-line {
+    position:absolute; left:0; top:0; bottom:0; width:3px;
+    background: var(--orange);
+  }
+  .fardo-card.segunda .accent-line { background: #E67E22; }
+  .fardo-card.primera .accent-line { background: var(--orange); }
+  .fardo-title { font-size:16px; font-weight:700; margin-bottom:4px; padding-left:12px; }
+  .fardo-meta { font-size:12px; color:var(--text-muted); padding-left:12px; display:flex; gap:8px; flex-wrap:wrap; }
+  .fardo-meta span { background:var(--bg3); padding:2px 8px; border-radius:20px; }
+  .fardo-footer { display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-left:12px; }
+  .fardo-price { font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--orange); }
+  .ganancia-badge {
+    font-size:12px; font-weight:700; padding:4px 10px; border-radius:20px;
+  }
+  .ganancia-pos { background:rgba(39,174,96,0.15); color:#2ECC71; }
+  .ganancia-neg { background:rgba(192,57,43,0.15); color:#E74C3C; }
+  .ganancia-neu { background:var(--bg3); color:var(--text-muted); }
+
+  /* PRENDAS TABLE */
+  .prenda-row {
+    display:flex; align-items:center; gap:10px;
+    padding:10px 0; border-bottom:1px solid var(--border);
+  }
+  .prenda-row:last-child { border-bottom:none; }
+  .prenda-index {
+    width:28px; height:28px; border-radius:50%;
+    background: var(--orange-glow); color:var(--orange);
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:700; flex-shrink:0;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .prenda-info { flex:1; }
+  .prenda-name { font-size:14px; font-weight:600; }
+  .prenda-cat { font-size:11px; color:var(--text-muted); }
+  .prenda-price {
+    font-family:'JetBrains Mono',monospace;
+    font-size:15px; font-weight:600; color:var(--orange);
+  }
+  .prenda-qty { font-size:12px; color:var(--text-dim); }
+
+  /* TAGS */
+  .tag {
+    display:inline-block; font-size:10px; font-weight:700;
+    padding:3px 8px; border-radius:20px; letter-spacing:0.8px;
+    text-transform:uppercase;
+  }
+  .tag-primera { background:rgba(255,107,26,0.15); color:var(--orange); border:1px solid var(--orange-dark); }
+  .tag-segunda { background:rgba(230,126,34,0.15); color:#E67E22; border:1px solid #D35400; }
+
+  /* CHART CONTAINER */
+  .chart-wrap { position:relative; height:200px; margin:10px 0; }
+
+  /* MODAL */
+  .modal-overlay {
+    display:none; position:fixed; inset:0; z-index:200;
+    background:rgba(0,0,0,0.7); backdrop-filter:blur(4px);
+    align-items:flex-end; justify-content:center;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius:24px 24px 0 0;
+    padding: 24px 20px;
+    width:100%; max-width:600px;
+    max-height:92vh; overflow-y:auto;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+  .modal-handle {
+    width:40px; height:4px; background:var(--border);
+    border-radius:2px; margin:0 auto 20px;
+  }
+  .modal-title {
+    font-family:'Bebas Neue',sans-serif; font-size:28px; color:var(--orange);
+    letter-spacing:1.5px; margin-bottom:20px;
+  }
+
+  /* SUMMARY SECTION */
+  .summary-box {
+    background: linear-gradient(135deg, rgba(255,107,26,0.1), rgba(255,107,26,0.03));
+    border: 1px solid var(--orange);
+    border-radius:14px; padding:16px; margin:14px 0;
+  }
+  .summary-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:6px 0; border-bottom:1px solid var(--border);
+  }
+  .summary-row:last-child { border:none; padding-bottom:0; }
+  .summary-key { font-size:13px; color:var(--text-dim); }
+  .summary-val { font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:600; }
+  .summary-val.positive { color:#2ECC71; }
+  .summary-val.negative { color:#E74C3C; }
+  .summary-val.highlight { color:var(--orange); font-size:18px; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align:center; padding:60px 20px; color:var(--text-muted);
+  }
+  .empty-icon { font-size:48px; margin-bottom:12px; }
+  .empty-text { font-size:16px; font-weight:500; margin-bottom:8px; color:var(--text-dim); }
+  .empty-sub { font-size:13px; }
+
+  /* DIVIDER */
+  .divider { height:1px; background:var(--border); margin:16px 0; }
+  .section-label {
+    font-size:10px; font-weight:700; letter-spacing:2px;
+    color:var(--text-muted); text-transform:uppercase; margin-bottom:10px;
+  }
+
+  /* PRENDAS PACK */
+  .pack-row {
+    display:grid; grid-template-columns:auto 1fr auto auto;
+    gap:8px; align-items:center;
+    padding:10px; background:var(--bg3);
+    border-radius:10px; margin-bottom:8px; border:1px solid var(--border);
+  }
+  .pack-num {
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+    color:var(--text-muted); width:24px;
+  }
+  .qty-ctrl { display:flex; align-items:center; gap:6px; }
+  .qty-btn {
+    width:28px; height:28px; border-radius:8px; border:1px solid var(--border);
+    background:var(--bg4); color:var(--text); font-size:16px;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:all 0.15s;
+  }
+  .qty-btn:active { background:var(--orange); color:white; border-color:var(--orange); }
+  .qty-val { font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:600; min-width:24px; text-align:center; }
+
+  /* ALERT */
+  .alert { padding:12px 14px; border-radius:10px; font-size:13px; margin-bottom:12px; }
+  .alert-info { background:rgba(52,152,219,0.1); border:1px solid rgba(52,152,219,0.3); color:#3498DB; }
+  .alert-success { background:rgba(39,174,96,0.1); border:1px solid rgba(39,174,96,0.3); color:#2ECC71; }
+  .alert-warning { background:rgba(255,107,26,0.1); border:1px solid var(--border); color:var(--orange); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  /* PROVISION CHIP */
+  .proveedor-chip {
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--bg3); border:1px solid var(--border);
+    border-radius:20px; padding:4px 10px;
+    font-size:11px; font-weight:600; color:var(--text-dim);
+    text-transform:uppercase; letter-spacing:0.8px;
+  }
+
+  /* CALIDAD SELECTOR */
+  .calidad-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .calidad-opt {
+    padding:12px; border-radius:10px; border:1.5px solid var(--border);
+    text-align:center; cursor:pointer; transition:all 0.2s;
+    background:var(--input-bg);
+  }
+  .calidad-opt.selected { border-color:var(--orange); background:var(--orange-glow); }
+  .calidad-opt input { display:none; }
+  .calidad-name { font-size:14px; font-weight:700; color:var(--text); }
+  .calidad-desc { font-size:11px; color:var(--text-muted); margin-top:2px; }
+
+  /* LOTE SECTION */
+  .lote-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:10px;
+  }
+
+  /* OVERFLOW MENU */
+  .action-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+
+  /* Floating add btn */
+  .fab {
+    position:fixed; bottom:80px; right:20px; z-index:90;
+    width:52px; height:52px; border-radius:50%;
+    background:linear-gradient(135deg, var(--orange), var(--orange-dark));
+    border:none; color:white; font-size:24px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; box-shadow:0 4px 20px rgba(255,107,26,0.5);
+    transition:transform 0.2s;
+  }
+  .fab:active { transform:scale(0.92); }
+
+  /* REPORT PAGE */
+  .report-fardo-card {
+    border:1px solid var(--border); border-radius:12px;
+    padding:14px; margin-bottom:8px; background:var(--card);
+  }
+  .report-row { display:flex; justify-content:space-between; font-size:13px; padding:3px 0; }
+  .report-key { color:var(--text-muted); }
+  .report-val { font-weight:600; font-family:'JetBrains Mono',monospace; font-size:12px; }
+
+  @media(min-width:600px) {
+    .page { max-width:600px; margin:0 auto; }
+    .bottom-nav { max-width:600px; left:50%; transform:translateX(-50%); border-radius:16px 16px 0 0; border:1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">MODAL<span>İNE</span></div>
+  <div class="header-right">
+    <button class="theme-btn" onclick="toggleTheme()" title="Cambiar tema">
+      <span id="theme-icon">☀️</span>
+    </button>
+  </div>
+</div>
+
+<!-- PAGES -->
+
+<!-- ===== DASHBOARD ===== -->
+<div class="page active" id="page-dashboard">
+  <div class="page-title">DASHBOARD</div>
+  <div class="page-sub">Resumen general de la tienda</div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="dash-total-fardos">0</div>
+      <div class="stat-label">Fardos Abiertos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="dash-total-prendas">0</div>
+      <div class="stat-label">Prendas Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="dash-total-inversion">$0</div>
+      <div class="stat-label">Inversión Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="dash-ganancia-total">$0</div>
+      <div class="stat-label">Ganancia Esperada</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Ganancia por Fardo</div>
+    <div class="chart-wrap"><canvas id="chart-ganancia"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Distribución de Calidad</div>
+    <div class="chart-wrap" style="height:160px"><canvas id="chart-calidad"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Prendas más recientes</div>
+    <div id="dash-recientes">
+      <div class="empty-state" style="padding:20px">
+        <div class="empty-text">Sin datos aún</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FARDOS ===== -->
+<div class="page" id="page-fardos">
+  <div class="page-title">FARDOS</div>
+  <div class="page-sub">Historial de fardos abiertos</div>
+
+  <div id="fardos-list">
+    <div class="empty-state">
+      <div class="empty-icon">📦</div>
+      <div class="empty-text">Sin fardos registrados</div>
+      <div class="empty-sub">Toca el botón + para agregar tu primer fardo</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NUEVO FARDO (form) ===== -->
+<div class="page" id="page-nuevo">
+  <div class="page-title">NUEVO FARDO</div>
+  <div class="page-sub">Registra los datos del fardo</div>
+
+  <div class="card">
+    <div class="section-label">Datos del Fardo</div>
+
+    <div class="form-group">
+      <label class="form-label">Proveedor</label>
+      <input class="form-input" id="nf-proveedor" placeholder="Ej: Roma, Cream, Önder..." list="prov-list">
+      <datalist id="prov-list">
+        <option value="Roma"><option value="Cream"><option value="Önder"><option value="Marca">
+      </datalist>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Nombre del Fardo</label>
+      <input class="form-input" id="nf-nombre" placeholder="Ej: Fashion Invierno, Ropa de Niño...">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Calidad</label>
+      <div class="calidad-grid">
+        <div class="calidad-opt selected" id="cal-primera" onclick="selectCalidad('primera')">
+          <div class="calidad-name">Primera</div>
+          <div class="calidad-desc">Alta calidad</div>
+        </div>
+        <div class="calidad-opt" id="cal-segunda" onclick="selectCalidad('segunda')">
+          <div class="calidad-name">Segunda</div>
+          <div class="calidad-desc">Calidad media</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Precio Fardo ($)</label>
+        <input class="form-input" id="nf-precio" type="number" placeholder="109000" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cant. Prendas Est.</label>
+        <input class="form-input" id="nf-cantprendas" type="number" placeholder="50" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Marca</label>
+      <input class="form-input" id="nf-marca" placeholder="Ej: Roma, Önder, Mix...">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Notas</label>
+      <textarea class="form-input form-textarea" id="nf-notas" rows="2" placeholder="Observaciones..."></textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="lote-header">
+      <div class="section-label" style="margin:0">Lotes de Precios</div>
+      <button class="btn btn-sm btn-outline" onclick="addLote()" style="width:auto">+ Agregar Lote</button>
+    </div>
+    <div class="alert alert-info" style="font-size:12px; margin-top:10px">
+      Crea grupos de prendas por precio. Ej: 10 prendas a $3.000 c/u
+    </div>
+    <div id="lotes-container">
+      <!-- lotes dinámicos -->
+    </div>
+    <div id="lotes-summary" style="display:none" class="summary-box">
+      <div class="summary-row">
+        <span class="summary-key">Total prendas</span>
+        <span class="summary-val" id="ls-prendas">0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-key">Valor total de venta</span>
+        <span class="summary-val" id="ls-venta">$0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-key">Precio fardo</span>
+        <span class="summary-val" id="ls-fardo">$0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-key">Ganancia neta</span>
+        <span class="summary-val highlight" id="ls-ganancia">$0</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-key">Multiplicador (x)</span>
+        <span class="summary-val highlight" id="ls-multi">0x</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" onclick="guardarFardo()">💾 Guardar Fardo</button>
+  <div style="height:10px"></div>
+  <button class="btn btn-outline" onclick="resetNuevoForm()">🔄 Limpiar Todo</button>
+</div>
+
+<!-- ===== REPORTES ===== -->
+<div class="page" id="page-reportes">
+  <div class="page-title">REPORTES</div>
+  <div class="page-sub">Análisis y exportación de datos</div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="rep-total-inv" style="font-size:20px">$0</div>
+      <div class="stat-label">Inversión Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="rep-total-gan" style="font-size:20px">$0</div>
+      <div class="stat-label">Ganancia Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="rep-mejor">—</div>
+      <div class="stat-label">Mejor Fardo</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="rep-avg-multi">0x</div>
+      <div class="stat-label">Multiplicador Prom.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Evolución de Ganancias</div>
+    <div class="chart-wrap"><canvas id="chart-evolucion"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Por Proveedor</div>
+    <div class="chart-wrap" style="height:200px"><canvas id="chart-proveedor"></canvas></div>
+  </div>
+
+  <div id="reportes-list"></div>
+
+  <button class="btn btn-primary" onclick="exportarPDF()" style="margin-top:10px">
+    📄 Descargar Reporte PDF
+  </button>
+  <div style="height:10px"></div>
+  <button class="btn btn-outline" onclick="exportarCSV()">📊 Exportar CSV</button>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="goPage('dashboard',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-item" onclick="goPage('fardos',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><line x1="12" y1="22" x2="12" y2="12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>
+    Fardos
+  </button>
+  <button class="nav-item" onclick="goPage('nuevo',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Nuevo
+  </button>
+  <button class="nav-item" onclick="goPage('reportes',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Reportes
+  </button>
+</nav>
+
+<!-- MODAL: DETALLE FARDO -->
+<div class="modal-overlay" id="modal-detalle">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="md-title">Fardo</div>
+
+    <div class="summary-box" id="md-summary"></div>
+
+    <div class="divider"></div>
+    <div class="section-label">Lotes de Prendas</div>
+    <div id="md-prendas"></div>
+
+    <div class="action-row">
+      <button class="btn btn-sm btn-danger" onclick="eliminarFardoActual()" style="flex:1">🗑 Eliminar</button>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('modal-detalle')" style="flex:1">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================
+// STATE
+// ============================
+let fardos = JSON.parse(localStorage.getItem('modaline_fardos') || '[]');
+let selectedCalidad = 'primera';
+let loteCount = 0;
+let lotes = [];
+let currentFardoId = null;
+let chartGanancia, chartCalidad, chartEvolucion, chartProveedor;
+
+// CATEGORIES
+const CATEGORIAS = [
+  'Camisas','Pantalones','Vestidos','Faldas','Poleras',
+  'Chaquetas','Abrigos','Ropa Interior','Calzado','Accesorios',
+  'Ropa de Niño','Ropa Bebé','Blusas','Shorts','Jeans',
+  'Sudaderas','Pijamas','Deportivo','Formal','Vintage','Mix/Varios'
+];
+
+// COLORS
+const ORANGE = '#FF6B1A';
+const COLORS = ['#FF6B1A','#E67E22','#D35400','#E8A87C','#F0C299','#FF8C47','#C0392B','#E74C3C','#E67E22'];
+
+// ============================
+// NAVIGATION
+// ============================
+function goPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  window.scrollTo(0,0);
+  if(id === 'dashboard') renderDashboard();
+  if(id === 'fardos') renderFardosList();
+  if(id === 'reportes') renderReportes();
+}
+
+// ============================
+// THEME
+// ============================
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.dataset.theme === 'dark';
+  html.dataset.theme = isDark ? 'light' : 'dark';
+  document.getElementById('theme-icon').textContent = isDark ? '🌙' : '☀️';
+  localStorage.setItem('modaline_theme', html.dataset.theme);
+  setTimeout(() => { renderDashboard(); renderReportes(); }, 50);
+}
+
+// Load theme
+const savedTheme = localStorage.getItem('modaline_theme') || 'dark';
+document.documentElement.dataset.theme = savedTheme;
+document.getElementById('theme-icon').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+
+// ============================
+// HELPERS
+// ============================
+function formatPeso(n) {
+  return '$' + Math.round(n).toLocaleString('es-CL');
+}
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+function save() {
+  localStorage.setItem('modaline_fardos', JSON.stringify(fardos));
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ============================
+// CALIDAD SELECTOR
+// ============================
+function selectCalidad(cal) {
+  selectedCalidad = cal;
+  document.getElementById('cal-primera').classList.toggle('selected', cal === 'primera');
+  document.getElementById('cal-segunda').classList.toggle('selected', cal === 'segunda');
+}
+
+// ============================
+// LOTES
+// ============================
+function addLote() {
+  loteCount++;
+  const id = 'lote-' + loteCount;
+  lotes.push({ id, cantidad: 3, precio: 0, categoria: CATEGORIAS[0] });
+  renderLotes();
+}
+
+function removeLote(id) {
+  lotes = lotes.filter(l => l.id !== id);
+  renderLotes();
+}
+
+function renderLotes() {
+  const container = document.getElementById('lotes-container');
+  if(lotes.length === 0) {
+    container.innerHTML = '<div class="alert alert-warning">Sin lotes. Agrega al menos uno.</div>';
+    document.getElementById('lotes-summary').style.display = 'none';
+    return;
+  }
+  container.innerHTML = lotes.map((l, i) => `
+    <div class="pack-row" id="ui-${l.id}">
+      <span class="pack-num">#${i+1}</span>
+      <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="loteCant('${l.id}',-1)">−</button>
+            <span class="qty-val" id="qty-${l.id}">${l.cantidad}</span>
+            <button class="qty-btn" onclick="loteCant('${l.id}',+1)">+</button>
+          </div>
+          <span style="font-size:12px; color:var(--text-muted)">prendas</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input class="form-input" style="flex:1; padding:8px; font-size:13px;"
+            placeholder="Precio c/u $" type="number" inputmode="numeric"
+            value="${l.precio || ''}"
+            onchange="lotePrice('${l.id}', this.value)">
+          <select class="form-select" style="flex:1; padding:8px; font-size:12px;"
+            onchange="loteCat('${l.id}', this.value)">
+            ${CATEGORIAS.map(c => `<option value="${c}" ${c===l.categoria?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div style="font-size:11px; color:var(--orange); font-weight:600;">
+          Subtotal: ${formatPeso(l.cantidad * (l.precio||0))}
+        </div>
+      </div>
+      <button class="qty-btn" onclick="removeLote('${l.id}')" style="color:#E74C3C; border-color:#C0392B; width:32px; height:32px;">×</button>
+    </div>
+  `).join('');
+
+  updateLotesSummary();
+}
+
+function loteCant(id, delta) {
+  const l = lotes.find(x => x.id === id);
+  if(!l) return;
+  l.cantidad = Math.max(1, l.cantidad + delta);
+  document.getElementById('qty-' + id).textContent = l.cantidad;
+  updateLotesSummary();
+  renderLotes();
+}
+function lotePrice(id, val) {
+  const l = lotes.find(x => x.id === id);
+  if(l) { l.precio = parseFloat(val)||0; updateLotesSummary(); }
+}
+function loteCat(id, val) {
+  const l = lotes.find(x => x.id === id);
+  if(l) l.categoria = val;
+}
+
+function updateLotesSummary() {
+  const totalPrendas = lotes.reduce((s,l) => s + l.cantidad, 0);
+  const totalVenta = lotes.reduce((s,l) => s + l.cantidad * (l.precio||0), 0);
+  const preciofardo = parseFloat(document.getElementById('nf-precio').value)||0;
+  const ganancia = totalVenta - preciofardo;
+  const multi = preciofardo > 0 ? (totalVenta / preciofardo) : 0;
+
+  document.getElementById('lotes-summary').style.display = lotes.length ? 'block' : 'none';
+  document.getElementById('ls-prendas').textContent = totalPrendas;
+  document.getElementById('ls-venta').textContent = formatPeso(totalVenta);
+  document.getElementById('ls-fardo').textContent = formatPeso(preciofardo);
+  const ganEl = document.getElementById('ls-ganancia');
+  ganEl.textContent = formatPeso(ganancia);
+  ganEl.className = 'summary-val highlight ' + (ganancia >= 0 ? 'positive' : 'negative');
+  document.getElementById('ls-multi').textContent = multi.toFixed(2) + 'x';
+}
+
+document.getElementById('nf-precio').addEventListener('input', updateLotesSummary);
+
+// ============================
+// GUARDAR FARDO
+// ============================
+function guardarFardo() {
+  const proveedor = document.getElementById('nf-proveedor').value.trim();
+  const nombre = document.getElementById('nf-nombre').value.trim();
+  const precio = parseFloat(document.getElementById('nf-precio').value)||0;
+  const marca = document.getElementById('nf-marca').value.trim();
+  const notas = document.getElementById('nf-notas').value.trim();
+  const cantEst = parseInt(document.getElementById('nf-cantprendas').value)||0;
+
+  if(!nombre || !precio) {
+    alert('Por favor completa el nombre y precio del fardo.');
+    return;
+  }
+  if(lotes.length === 0) {
+    alert('Agrega al menos un lote de prendas.');
+    return;
+  }
+
+  const totalVenta = lotes.reduce((s,l) => s + l.cantidad * (l.precio||0), 0);
+  const totalPrendas = lotes.reduce((s,l) => s + l.cantidad, 0);
+  const ganancia = totalVenta - precio;
+  const multi = precio > 0 ? totalVenta / precio : 0;
+
+  const fardo = {
+    id: genId(),
+    fecha: new Date().toISOString(),
+    proveedor, nombre, calidad: selectedCalidad, precio,
+    marca, notas, cantEst,
+    lotes: JSON.parse(JSON.stringify(lotes)),
+    totalVenta, totalPrendas, ganancia, multi
+  };
+
+  fardos.unshift(fardo);
+  save();
+  resetNuevoForm();
+  alert('✅ Fardo guardado correctamente.');
+  goPage('fardos', document.querySelectorAll('.nav-item')[1]);
+}
+
+function resetNuevoForm() {
+  document.getElementById('nf-proveedor').value = '';
+  document.getElementById('nf-nombre').value = '';
+  document.getElementById('nf-precio').value = '';
+  document.getElementById('nf-marca').value = '';
+  document.getElementById('nf-notas').value = '';
+  document.getElementById('nf-cantprendas').value = '';
+  selectCalidad('primera');
+  lotes = [];
+  loteCount = 0;
+  renderLotes();
+}
+
+// ============================
+// FARDOS LIST
+// ============================
+function renderFardosList() {
+  const el = document.getElementById('fardos-list');
+  if(!fardos.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">Sin fardos registrados</div><div class="empty-sub">Ve a "Nuevo" para agregar tu primer fardo</div></div>`;
+    return;
+  }
+  el.innerHTML = fardos.map(f => {
+    const ganPct = f.precio > 0 ? ((f.ganancia/f.precio)*100).toFixed(1) : 0;
+    const gClass = f.ganancia > 0 ? 'ganancia-pos' : f.ganancia < 0 ? 'ganancia-neg' : 'ganancia-neu';
+    const gText = f.ganancia > 0 ? `+${formatPeso(f.ganancia)}` : formatPeso(f.ganancia);
+    const fecha = new Date(f.fecha).toLocaleDateString('es-CL');
+    return `
+    <div class="fardo-card ${f.calidad}" onclick="openFardo('${f.id}')">
+      <div class="accent-line"></div>
+      <div class="fardo-title">${f.nombre}</div>
+      <div class="fardo-meta">
+        <span>${fecha}</span>
+        ${f.proveedor ? `<span>${f.proveedor}</span>` : ''}
+        <span class="tag tag-${f.calidad}">${f.calidad}</span>
+        ${f.marca ? `<span>${f.marca}</span>` : ''}
+      </div>
+      <div class="fardo-footer">
+        <div>
+          <div class="fardo-price">${formatPeso(f.precio)}</div>
+          <div style="font-size:10px; color:var(--text-muted)">${f.totalPrendas} prendas · ${f.multi.toFixed(2)}x</div>
+        </div>
+        <div class="ganancia-badge ${gClass}">${gText}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================
+// DETALLE FARDO
+// ============================
+function openFardo(id) {
+  const f = fardos.find(x => x.id === id);
+  if(!f) return;
+  currentFardoId = id;
+
+  document.getElementById('md-title').textContent = f.nombre.toUpperCase();
+
+  const ganClass = f.ganancia >= 0 ? 'positive' : 'negative';
+  const fecha = new Date(f.fecha).toLocaleDateString('es-CL', {day:'2-digit',month:'long',year:'numeric'});
+
+  document.getElementById('md-summary').innerHTML = `
+    <div class="summary-row"><span class="summary-key">Fecha</span><span class="summary-val">${fecha}</span></div>
+    <div class="summary-row"><span class="summary-key">Proveedor</span><span class="summary-val">${f.proveedor||'—'}</span></div>
+    <div class="summary-row"><span class="summary-key">Calidad</span><span class="summary-val"><span class="tag tag-${f.calidad}">${f.calidad}</span></span></div>
+    <div class="summary-row"><span class="summary-key">Marca</span><span class="summary-val">${f.marca||'—'}</span></div>
+    <div class="summary-row"><span class="summary-key">Precio fardo</span><span class="summary-val">${formatPeso(f.precio)}</span></div>
+    <div class="summary-row"><span class="summary-key">Total prendas</span><span class="summary-val">${f.totalPrendas}</span></div>
+    <div class="summary-row"><span class="summary-key">Valor de venta</span><span class="summary-val">${formatPeso(f.totalVenta)}</span></div>
+    <div class="summary-row"><span class="summary-key">Multiplicador</span><span class="summary-val highlight">${f.multi.toFixed(2)}x</span></div>
+    <div class="summary-row"><span class="summary-key">Ganancia neta</span><span class="summary-val highlight ${ganClass}">${formatPeso(f.ganancia)}</span></div>
+    ${f.notas ? `<div class="summary-row"><span class="summary-key">Notas</span><span class="summary-val" style="font-size:11px; text-align:right; max-width:60%">${f.notas}</span></div>` : ''}
+  `;
+
+  document.getElementById('md-prendas').innerHTML = f.lotes.map((l,i) => `
+    <div class="prenda-row">
+      <div class="prenda-index">${i+1}</div>
+      <div class="prenda-info">
+        <div class="prenda-name">${l.categoria}</div>
+        <div class="prenda-cat">${l.cantidad} und · ${formatPeso(l.precio)} c/u</div>
+      </div>
+      <div>
+        <div class="prenda-price">${formatPeso(l.cantidad * (l.precio||0))}</div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('modal-detalle').classList.add('open');
+}
+
+function eliminarFardoActual() {
+  if(!currentFardoId) return;
+  if(!confirm('¿Eliminar este fardo permanentemente?')) return;
+  fardos = fardos.filter(f => f.id !== currentFardoId);
+  save();
+  closeModal('modal-detalle');
+  renderFardosList();
+  renderDashboard();
+}
+
+// ============================
+// DASHBOARD CHARTS
+// ============================
+function renderDashboard() {
+  document.getElementById('dash-total-fardos').textContent = fardos.length;
+  const totalPrendas = fardos.reduce((s,f) => s+f.totalPrendas, 0);
+  const totalInv = fardos.reduce((s,f) => s+f.precio, 0);
+  const totalGan = fardos.reduce((s,f) => s+f.ganancia, 0);
+  document.getElementById('dash-total-prendas').textContent = totalPrendas;
+  document.getElementById('dash-total-inversion').textContent = totalInv >= 1000000
+    ? '$' + (totalInv/1000000).toFixed(1) + 'M'
+    : formatPeso(totalInv);
+  const ganEl = document.getElementById('dash-ganancia-total');
+  ganEl.textContent = totalGan >= 1000000
+    ? '$' + (totalGan/1000000).toFixed(1) + 'M'
+    : formatPeso(totalGan);
+  ganEl.style.color = totalGan >= 0 ? ORANGE : '#E74C3C';
+
+  // Recientes
+  const recEl = document.getElementById('dash-recientes');
+  if(!fardos.length) { recEl.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-text">Sin datos</div></div>'; }
+  else {
+    recEl.innerHTML = fardos.slice(0,3).map(f => `
+      <div class="prenda-row" onclick="openFardo('${f.id}')" style="cursor:pointer">
+        <div class="prenda-index">📦</div>
+        <div class="prenda-info">
+          <div class="prenda-name">${f.nombre}</div>
+          <div class="prenda-cat">${f.totalPrendas} prendas · ${new Date(f.fecha).toLocaleDateString('es-CL')}</div>
+        </div>
+        <div class="prenda-price" style="color:${f.ganancia>=0?'#2ECC71':'#E74C3C'}">${f.ganancia>=0?'+':''}${formatPeso(f.ganancia)}</div>
+      </div>`).join('');
+  }
+
+  // Charts
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+  const textColor = isDark ? '#7A7068' : '#8A7E72';
+
+  Chart.defaults.color = textColor;
+  Chart.defaults.borderColor = gridColor;
+  Chart.defaults.font.family = 'DM Sans';
+
+  // Ganancia por fardo
+  if(chartGanancia) chartGanancia.destroy();
+  const ctx1 = document.getElementById('chart-ganancia').getContext('2d');
+  const last8 = [...fardos].reverse().slice(-8);
+  chartGanancia = new Chart(ctx1, {
+    type:'bar',
+    data: {
+      labels: last8.map(f => f.nombre.length > 10 ? f.nombre.substring(0,10)+'…' : f.nombre),
+      datasets: [{
+        label:'Ganancia ($)',
+        data: last8.map(f => f.ganancia),
+        backgroundColor: last8.map(f => f.ganancia >= 0
+          ? 'rgba(255,107,26,0.7)' : 'rgba(192,57,43,0.7)'),
+        borderColor: last8.map(f => f.ganancia >= 0 ? ORANGE : '#E74C3C'),
+        borderWidth: 1, borderRadius: 6
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ y:{ grid:{color:gridColor}, ticks:{callback:v=>v>=0?'$'+Math.abs(v/1000).toFixed(0)+'K':'-$'+Math.abs(v/1000).toFixed(0)+'K'} }, x:{grid:{display:false}} }
+    }
+  });
+
+  // Calidad donut
+  if(chartCalidad) chartCalidad.destroy();
+  const ctx2 = document.getElementById('chart-calidad').getContext('2d');
+  const priCount = fardos.filter(f=>f.calidad==='primera').length;
+  const segCount = fardos.filter(f=>f.calidad==='segunda').length;
+  chartCalidad = new Chart(ctx2, {
+    type:'doughnut',
+    data: {
+      labels: ['Primera','Segunda'],
+      datasets:[{ data:[priCount,segCount], backgroundColor:[ORANGE,'#E67E22'], borderWidth:0, hoverOffset:6 }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{ legend:{position:'right'} }
+    }
+  });
+}
+
+// ============================
+// REPORTES
+// ============================
+function renderReportes() {
+  const totalInv = fardos.reduce((s,f)=>s+f.precio,0);
+  const totalGan = fardos.reduce((s,f)=>s+f.ganancia,0);
+  const avgMulti = fardos.length ? fardos.reduce((s,f)=>s+f.multi,0)/fardos.length : 0;
+  const bestFardo = fardos.length ? fardos.reduce((best,f)=>f.ganancia>best.ganancia?f:best, fardos[0]) : null;
+
+  document.getElementById('rep-total-inv').textContent = totalInv >= 1000000
+    ? '$'+(totalInv/1000000).toFixed(1)+'M' : formatPeso(totalInv);
+  document.getElementById('rep-total-gan').textContent = totalGan >= 1000000
+    ? '$'+(totalGan/1000000).toFixed(1)+'M' : formatPeso(totalGan);
+  document.getElementById('rep-mejor').textContent = bestFardo ? bestFardo.nombre.substring(0,10) : '—';
+  document.getElementById('rep-avg-multi').textContent = avgMulti.toFixed(2)+'x';
+
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+  const textColor = isDark ? '#7A7068' : '#8A7E72';
+  Chart.defaults.color = textColor;
+
+  // Evolucion
+  if(chartEvolucion) chartEvolucion.destroy();
+  const ctx3 = document.getElementById('chart-evolucion').getContext('2d');
+  const sorted = [...fardos].sort((a,b)=>new Date(a.fecha)-new Date(b.fecha));
+  let cumGan = 0;
+  const cumData = sorted.map(f => { cumGan += f.ganancia; return cumGan; });
+  chartEvolucion = new Chart(ctx3, {
+    type:'line',
+    data:{
+      labels: sorted.map(f=>new Date(f.fecha).toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'})),
+      datasets:[{
+        label:'Ganancia acumulada',
+        data: cumData,
+        borderColor: ORANGE, backgroundColor:'rgba(255,107,26,0.1)',
+        fill:true, tension:0.4, pointBackgroundColor:ORANGE, pointRadius:4
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{grid:{color:gridColor}, ticks:{callback:v=>'$'+Math.round(v/1000)+'K'}},
+        x:{grid:{display:false}}
+      }
+    }
+  });
+
+  // Por proveedor
+  if(chartProveedor) chartProveedor.destroy();
+  const ctx4 = document.getElementById('chart-proveedor').getContext('2d');
+  const provMap = {};
+  fardos.forEach(f => {
+    const p = f.proveedor || 'Sin proveedor';
+    provMap[p] = (provMap[p]||0) + f.ganancia;
+  });
+  const provLabels = Object.keys(provMap);
+  chartProveedor = new Chart(ctx4, {
+    type:'bar',
+    data:{
+      labels:provLabels,
+      datasets:[{
+        label:'Ganancia',
+        data:provLabels.map(p=>provMap[p]),
+        backgroundColor: COLORS.slice(0,provLabels.length),
+        borderRadius:8, borderWidth:0
+      }]
+    },
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:gridColor}, ticks:{callback:v=>'$'+Math.round(v/1000)+'K'}}, y:{grid:{display:false}}}
+    }
+  });
+
+  // List
+  const listEl = document.getElementById('reportes-list');
+  if(!fardos.length) { listEl.innerHTML=''; return; }
+  listEl.innerHTML = '<div class="section-label" style="margin-bottom:10px">Detalle por Fardo</div>' + fardos.map(f=>`
+    <div class="report-fardo-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+        <div style="font-weight:700; font-size:14px">${f.nombre}</div>
+        <span class="tag tag-${f.calidad}">${f.calidad}</span>
+      </div>
+      <div class="report-row"><span class="report-key">Fecha</span><span class="report-val">${new Date(f.fecha).toLocaleDateString('es-CL')}</span></div>
+      <div class="report-row"><span class="report-key">Proveedor</span><span class="report-val">${f.proveedor||'—'}</span></div>
+      <div class="report-row"><span class="report-key">Inversión</span><span class="report-val">${formatPeso(f.precio)}</span></div>
+      <div class="report-row"><span class="report-key">Venta esperada</span><span class="report-val">${formatPeso(f.totalVenta)}</span></div>
+      <div class="report-row"><span class="report-key">Prendas</span><span class="report-val">${f.totalPrendas}</span></div>
+      <div class="report-row"><span class="report-key">Multiplicador</span><span class="report-val" style="color:var(--orange)">${f.multi.toFixed(2)}x</span></div>
+      <div class="report-row"><span class="report-key">Ganancia neta</span><span class="report-val" style="color:${f.ganancia>=0?'#2ECC71':'#E74C3C'}">${formatPeso(f.ganancia)}</span></div>
+    </div>
+  `).join('');
+}
+
+// ============================
+// PDF EXPORT
+// ============================
+function exportarPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const W = doc.internal.pageSize.getWidth();
+  let y = 20;
+
+  // Title
+  doc.setFillColor(255, 107, 26);
+  doc.rect(0, 0, W, 14, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('MODALİNE — Reporte de Fardos', W/2, 9, {align:'center'});
+  doc.setTextColor(30, 30, 30);
+  y = 24;
+
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(120, 120, 120);
+  doc.text(`Generado: ${new Date().toLocaleString('es-CL')}`, 14, y);
+  y += 10;
+
+  // Summary
+  const totalInv = fardos.reduce((s,f)=>s+f.precio,0);
+  const totalGan = fardos.reduce((s,f)=>s+f.ganancia,0);
+  const totalPrendas = fardos.reduce((s,f)=>s+f.totalPrendas,0);
+  const avgMulti = fardos.length ? fardos.reduce((s,f)=>s+f.multi,0)/fardos.length : 0;
+
+  doc.setFillColor(245, 245, 245);
+  doc.roundedRect(14, y, W-28, 30, 3, 3, 'F');
+  doc.setFontSize(9);
+  doc.setTextColor(80,80,80);
+  const cols = [
+    ['Total Fardos', fardos.length],
+    ['Total Prendas', totalPrendas],
+    ['Inversión Total', formatPeso(totalInv)],
+    ['Ganancia Esperada', formatPeso(totalGan)],
+    ['Multiplicador Prom.', avgMulti.toFixed(2)+'x']
+  ];
+  cols.forEach((c, i) => {
+    const x = 14 + (i * ((W-28)/5));
+    doc.setFont('helvetica', 'bold');
+    doc.text(String(c[1]), x+3, y+12);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(140,140,140);
+    doc.text(c[0], x+3, y+20);
+    doc.setTextColor(80,80,80);
+  });
+  y += 38;
+
+  // Table
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(255, 107, 26);
+  doc.text('Detalle por Fardo', 14, y);
+  y += 6;
+
+  // Table Header
+  doc.setFillColor(255, 107, 26);
+  doc.rect(14, y, W-28, 8, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(8);
+  const headers = ['Nombre','Proveedor','Calidad','Inversión','Venta','Prendas','Mult.','Ganancia'];
+  const colW = (W-28)/headers.length;
+  headers.forEach((h,i) => doc.text(h, 14+i*colW+1, y+5.5));
+  y += 8;
+
+  fardos.forEach((f, ri) => {
+    if(y > 270) { doc.addPage(); y = 20; }
+    doc.setFillColor(ri%2===0 ? 250:245, ri%2===0 ? 248:245, ri%2===0 ? 245:242);
+    doc.rect(14, y, W-28, 7, 'F');
+    doc.setTextColor(30,30,30);
+    const vals = [
+      f.nombre.substring(0,12),
+      (f.proveedor||'—').substring(0,8),
+      f.calidad,
+      formatPeso(f.precio),
+      formatPeso(f.totalVenta),
+      String(f.totalPrendas),
+      f.multi.toFixed(2)+'x',
+      formatPeso(f.ganancia)
+    ];
+    vals.forEach((v,i) => {
+      if(i === 7) doc.setTextColor(f.ganancia>=0 ? 39:192, f.ganancia>=0?174:57, f.ganancia>=0?96:43);
+      doc.text(v, 14+i*colW+1, y+5);
+      doc.setTextColor(30,30,30);
+    });
+    y += 7;
+  });
+
+  y += 10;
+  // Lotes detail
+  if(y < 240) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(255, 107, 26);
+    doc.text('Detalle de Lotes por Fardo', 14, y);
+    y += 8;
+
+    fardos.slice(0,5).forEach(f => {
+      if(y > 260) { doc.addPage(); y = 20; }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(60,60,60);
+      doc.text(`${f.nombre} — ${new Date(f.fecha).toLocaleDateString('es-CL')}`, 14, y);
+      y += 5;
+      f.lotes.forEach(l => {
+        if(y > 270) { doc.addPage(); y = 20; }
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(100,100,100);
+        doc.text(`  · ${l.categoria}: ${l.cantidad} prendas × ${formatPeso(l.precio)} = ${formatPeso(l.cantidad*l.precio)}`, 14, y);
+        y += 4.5;
+      });
+      y += 4;
+    });
+  }
+
+  // Footer
+  doc.setFillColor(255, 107, 26);
+  doc.rect(0, doc.internal.pageSize.getHeight()-10, W, 10, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(8);
+  doc.text('MODALİNE — Sistema de Gestión de Fardos © 2025', W/2, doc.internal.pageSize.getHeight()-3.5, {align:'center'});
+
+  doc.save(`modaline_reporte_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+// ============================
+// CSV EXPORT
+// ============================
+function exportarCSV() {
+  const headers = ['ID','Fecha','Nombre','Proveedor','Calidad','Marca','Precio Fardo','Venta Total','Prendas','Multiplicador','Ganancia','Notas'];
+  const rows = fardos.map(f => [
+    f.id, new Date(f.fecha).toLocaleDateString('es-CL'), f.nombre,
+    f.proveedor||'', f.calidad, f.marca||'',
+    f.precio, f.totalVenta, f.totalPrendas,
+    f.multi.toFixed(2), f.ganancia, f.notas||''
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob(['\ufeff'+csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `modaline_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ============================
+// CLOSE MODAL ON OVERLAY CLICK
+// ============================
+document.getElementById('modal-detalle').addEventListener('click', function(e) {
+  if(e.target === this) closeModal('modal-detalle');
+});
+
+// ============================
+// INIT
+// ============================
+renderLotes();
+renderDashboard();
+
+// Add some demo data if empty
+if(fardos.length === 0) {
+  const demo = [
+    {
+      id: genId(), fecha: new Date(Date.now()-7*86400000).toISOString(),
+      proveedor:'Roma', nombre:'Fashion Invierno', calidad:'segunda',
+      precio:109000, marca:'Mix', notas:'Buena calidad general', cantEst:50,
+      lotes:[
+        {id:'l1',cantidad:15,precio:2000,categoria:'Poleras'},
+        {id:'l2',cantidad:20,precio:3500,categoria:'Pantalones'},
+        {id:'l3',cantidad:10,precio:5000,categoria:'Chaquetas'},
+        {id:'l4',cantidad:5,precio:8000,categoria:'Abrigos'}
+      ],
+      totalVenta:15*2000+20*3500+10*5000+5*8000, totalPrendas:50, ganancia:0, multi:0
+    },
+    {
+      id: genId(), fecha: new Date(Date.now()-3*86400000).toISOString(),
+      proveedor:'Cream', nombre:'Ropa de Niño', calidad:'primera',
+      precio:85000, marca:'Cream Kids', notas:'', cantEst:45,
+      lotes:[
+        {id:'l5',cantidad:20,precio:2500,categoria:'Ropa de Niño'},
+        {id:'l6',cantidad:15,precio:4000,categoria:'Chaquetas'},
+        {id:'l7',cantidad:10,precio:6000,categoria:'Vestidos'}
+      ],
+      totalVenta:20*2500+15*4000+10*6000, totalPrendas:45, ganancia:0, multi:0
+    }
+  ];
+  demo.forEach(f => {
+    f.totalVenta = f.lotes.reduce((s,l)=>s+l.cantidad*l.precio,0);
+    f.totalPrendas = f.lotes.reduce((s,l)=>s+l.cantidad,0);
+    f.ganancia = f.totalVenta - f.precio;
+    f.multi = f.precio > 0 ? f.totalVenta/f.precio : 0;
+  });
+  fardos = demo;
+  save();
+  renderDashboard();
+}
+</script>
+</body>
+</html>
